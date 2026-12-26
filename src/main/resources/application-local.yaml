@@ -1,0 +1,24 @@
+spring:
+  docker:
+    compose:
+      enabled: true
+      # Starts Postgres on bootRun if not running, and stop it after shutdown
+      lifecycle-management: start-and-stop
+      stop:
+        command: stop
+  ai:
+    session:
+      repository:
+        jdbc:
+          initialize-schema: always
+    ollama:
+      base-url: http://localhost:11434
+      init:
+        pull-model-strategy: when_missing
+        timeout: 15m
+        max-retries: 2
+      chat:
+        model: qwen3.5:9b
+        temperature: 0.2
+        think: false
+        num-ctx: 4096
