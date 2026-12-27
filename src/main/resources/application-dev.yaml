@@ -3,3 +3,27 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      pool-name: gar-hikari-pool
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000      # 30s: max wait for a connection from the pool
+      idle-timeout: 600000           # 10m: max time an idle connection stays in the pool
+      max-lifetime: 1800000          # 30m: max lifetime of a connection (set ~30-60s shorter than DB/proxy timeout)
+      keepalive-time: 300000         # 5m: prevents firewalls/AWS NAT/RDS from dropping idle connections
+      validation-timeout: 5000       # 5s: max wait for connection validation
+      leak-detection-threshold: 10000 # 10s: logs a warning with stack trace if a connection isn't returned (0 to disable)
+      auto-commit: true
+      data-source-properties:
+        ApplicationName: ${spring.application.name}
+        reWriteBatchedInserts: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    table: flyway_schema_history
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+  jooq:
+    sql-dialect: POSTGRES

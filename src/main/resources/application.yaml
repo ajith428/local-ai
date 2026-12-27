@@ -4,8 +4,6 @@ spring:
   threads:
     virtual:
       enabled: true
-  profiles:
-    default: local
   docker:
     compose:
       enabled: false
