@@ -86,10 +86,14 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+val dbUrl = "jdbc:postgresql://localhost:5432/gar_local_ai_db"
+val dbUser = "gar_local_ai_user"
+val dbPassword = "gar_local_ai_password"
+
 flyway {
-    url = "jdbc:postgresql://localhost:5432/gar_local_ai_db"
-    user = "gar_local_ai_user"
-    password = "gar_local_ai_password"
+    url = dbUrl
+    user = dbUser
+    password = dbPassword
     locations = arrayOf("filesystem:src/main/resources/db/migration")
 }
 
@@ -97,9 +101,9 @@ jooq {
     configuration {
         jdbc {
             driver = "org.postgresql.Driver"
-            url = "jdbc:postgresql://localhost:5432/gar_local_ai_db"
-            user = "gar_local_ai_user"
-            password = "gar_local_ai_password"
+            url = dbUrl
+            user = dbUser
+            password = dbPassword
         }
         generator {
             database {
