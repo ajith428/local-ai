@@ -19,7 +19,7 @@ public class AiChatConfig {
         this.sessionService = sessionService;
     }
 
-    @Bean("qwenChatClient")
+    @Bean("qwen3.5_9b")
     @Primary
     ChatClient qwenChatClient(ChatClient.Builder builder, DateTimeTools dateTimeTools) {
         return builder
@@ -36,7 +36,7 @@ public class AiChatConfig {
                 .build();
     }
 
-    @Bean("qwenCoderChatClient")
+    @Bean("qwen2.5-coder_7b")
     ChatClient qwenCoderChatClient(ChatClient.Builder builder, DateTimeTools dateTimeTools) {
         return builder
                 .defaultOptions(OllamaChatOptions
@@ -52,7 +52,7 @@ public class AiChatConfig {
                 .build();
     }
 
-    @Bean("gemma4ChatClient")
+    @Bean("gemma4_e4b-it-qat")
     ChatClient gemma4ChatClient(ChatClient.Builder builder, DateTimeTools dateTimeTools) {
         return builder
                 .defaultOptions(OllamaChatOptions

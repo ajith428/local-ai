@@ -23,9 +23,9 @@ class AiChatServiceTest {
     @Test
     void getChatClientTest() {
 
-        ChatClient qwenChatClient = aiChatService.getChatClient("qwen");
-        ChatClient qwenCoderChatClient = aiChatService.getChatClient("qwen-coder");
-        ChatClient gemma4ChatClient = aiChatService.getChatClient("gemma4");
+        ChatClient qwenChatClient = aiChatService.getChatClient("qwen3.5_9b");
+        ChatClient qwenCoderChatClient = aiChatService.getChatClient("qwen2.5-coder_7b");
+        ChatClient gemma4ChatClient = aiChatService.getChatClient("gemma4_e4b-it-qat");
 
         assertNotSame(qwenChatClient, qwenCoderChatClient);
         assertNotSame(qwenChatClient, gemma4ChatClient);

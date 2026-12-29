@@ -1,5 +1,3 @@
-import org.springframework.boot.gradle.tasks.run.BootRun
-
 // Required by Flyway Gradle plugin for PostgreSQL support
 buildscript {
     repositories {
@@ -110,9 +108,17 @@ dependencyManagement {
 // Database configuration
 // --------------------------------------------------
 
-val dbUrl = "jdbc:postgresql://localhost:5432/gar_local_ai_db"
-val dbUser = "gar_local_ai_user"
-val dbPassword = "gar_local_ai_password"
+val dbUrl = providers.environmentVariable("DB_URL")
+    .orElse("jdbc:postgresql://localhost:5432/gar_local_ai_db")
+    .get()
+
+val dbUser = providers.environmentVariable("DB_USER")
+    .orElse("gar_local_ai_user")
+    .get()
+
+val dbPassword = providers.environmentVariable("DB_PASSWORD")
+    .orElse("gar_local_ai_password")
+    .get()
 
 flyway {
     url = dbUrl
@@ -159,29 +165,6 @@ tasks.named("jooqCodegen") {
 
 tasks.named("compileJava") {
     dependsOn(tasks.named("jooqCodegen"))
-}
-
-// --------------------------------------------------
-// Local environment preparation
-// --------------------------------------------------
-
-val prepareLocalEnvironment = tasks.register<Exec>(
-    "prepareLocalEnvironment"
-) {
-    group = "application"
-    description = "Starts Podman PostgreSQL and Ollama."
-
-    workingDir = projectDir
-
-    commandLine(
-        "bash",
-        "scripts/pre_start.sh"
-    )
-}
-
-// Run preparation before Flyway when executing bootRun
-tasks.named("flywayMigrate") {
-    dependsOn(prepareLocalEnvironment)
 }
 
 // --------------------------------------------------
