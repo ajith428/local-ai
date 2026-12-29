@@ -21,18 +21,19 @@ public class OllamaProcessInitializer implements ApplicationContextInitializer<C
             return;
         }
         try {
-            Process process = new ProcessBuilder(resolveOllamaBinary(), "serve")
+            try (Process process = new ProcessBuilder(resolveOllamaBinary(), "serve")
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .redirectError(ProcessBuilder.Redirect.INHERIT)
-                    .start();
+                    .start()) {
 
-            for (int i = 0; i < 20; i++) {
-                Thread.sleep(500);
-                if (isOllamaRunning()) {
-                    return;
-                }
-                if (!process.isAlive()) {
-                    throw new IllegalStateException("Ollama exited early with code: " + process.exitValue());
+                for (int i = 0; i < 20; i++) {
+                    Thread.sleep(500);
+                    if (isOllamaRunning()) {
+                        return;
+                    }
+                    if (!process.isAlive()) {
+                        throw new IllegalStateException("Ollama exited early with code: " + process.exitValue());
+                    }
                 }
             }
             throw new IllegalStateException("Ollama started but did not respond on port 11434 within 10s");
@@ -58,7 +59,7 @@ public class OllamaProcessInitializer implements ApplicationContextInitializer<C
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build()) {
             var request = HttpRequest.newBuilder(HEALTH_URI).GET().build();
             return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return false;
         }
     }

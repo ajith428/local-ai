@@ -1,5 +1,8 @@
 package com.garsolutions.localai.controller;
 
+import com.garsolutions.localai.dto.AiResponse;
+import com.garsolutions.localai.dto.PromptRequest;
+import com.garsolutions.localai.service.AiChatService;
 import com.garsolutions.localai.tools.DateTimeTools;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -20,32 +23,12 @@ import static com.garsolutions.localai.utils.GarConstants.CONVERSATION_ID_HEADER
 @Slf4j
 public class AiController {
 
-    private final ChatClient chatClient;
+    private final AiChatService aiChatService;
     private final SessionService sessionService;
 
-    public AiController(ChatClient.Builder builder, SessionService sessionService, DateTimeTools dateTimeTools) {
+    public AiController(AiChatService aiChatService, SessionService sessionService) {
+        this.aiChatService = aiChatService;
         this.sessionService = sessionService;
-        this.chatClient = builder
-                .defaultSystem("""
-                        You are a helpful software engineering assistant.
-                        """)
-                .defaultAdvisors(SessionAdvisors.builder(sessionService)
-                        .memory(memory -> memory.eventFilter(EventFilter.lastN(10)))
-                        .build()
-                )
-                .defaultTools(dateTimeTools)
-                .build();
-    }
-
-    // Request & Response DTOs using Java 27 Records
-    public record PromptRequest(String prompt) {
-    }
-
-    public record AiResponse(
-            String intent,
-            String reply,
-            List<String> suggestions
-    ) {
     }
 
     @PostMapping("/chat")
@@ -53,6 +36,8 @@ public class AiController {
             @RequestHeader(value = CONVERSATION_ID_HEADER, defaultValue = "default-chat-session") String sessionId,
             @RequestBody PromptRequest request) {
         log.info("chatting with local ai");
+
+        ChatClient chatClient = aiChatService.getChatClient(request.model());
 
         return chatClient.prompt()
                 .user(request.prompt())
@@ -70,6 +55,8 @@ public class AiController {
             @RequestBody PromptRequest request) {
         log.info("streaming with local ai");
 
+        ChatClient chatClient = aiChatService.getChatClient(request.model());
+
         return chatClient.prompt()
                 .user(request.prompt())
                 .advisors(SessionAdvisors.session(sessionId))
@@ -81,10 +68,12 @@ public class AiController {
      * 3. Structured JSON output mapped directly to a Java 27 Record
      */
     @PostMapping("/structured")
-    public AiResponse reviewCode(
+    public AiResponse structuredOutput(
             @RequestHeader(value = CONVERSATION_ID_HEADER, defaultValue = "default-ask-session") String sessionId,
             @RequestBody PromptRequest request) {
         log.info("local ai returning structured output");
+
+        ChatClient chatClient = aiChatService.getChatClient(request.model());
 
         String currentDateTime = chatClient.prompt()
                 .user(request.prompt())

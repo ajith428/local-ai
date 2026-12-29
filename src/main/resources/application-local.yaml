@@ -17,8 +17,14 @@ spring:
         pull-model-strategy: when_missing
         timeout: 15m
         max-retries: 2
+        chat:
+          include: true
+          additional-models:
+            - qwen2.5-coder:7b
+            - gemma4:e4b-it-qat
       chat:
         model: qwen3.5:9b
         temperature: 0.2
         think: false
-        num-ctx: 4096
+        num-ctx: 8192
+        keep-alive: 5m
