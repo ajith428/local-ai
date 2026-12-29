@@ -1,7 +1,11 @@
+import org.springframework.boot.gradle.tasks.run.BootRun
+
+// Required by Flyway Gradle plugin for PostgreSQL support
 buildscript {
     repositories {
         mavenCentral()
     }
+
     dependencies {
         classpath("org.flywaydb:flyway-database-postgresql:13.15.0")
     }
@@ -32,10 +36,12 @@ repositories {
 extra["springAiVersion"] = "2.1.1"
 
 val streamSourceVersion = "0.8.0"
-val mapstructVersion = "1.6.3" // Or "1.7.0.RC1" for native JSpecify nullability support
+val mapstructVersion = "1.6.3"
 val lombokMapstructBindingVersion = "0.2.0"
 
 dependencies {
+
+    // Spring Boot
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jooq")
@@ -43,53 +49,66 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
 
-    // AI
+    // Spring AI
     implementation("io.spring.streamsource:stream-source:$streamSourceVersion")
     implementation("org.springframework.ai:spring-ai-starter-model-ollama")
     implementation("org.springframework.ai:spring-ai-starter-model-session-jdbc")
     implementation("org.springframework.ai:spring-ai-starter-vector-store-pgvector")
     implementation("org.springframework.ai:spring-ai-vector-store-advisor")
 
-    // MapStruct & Lombok (Strict annotationProcessor ordering required)
+    // MapStruct and Lombok
     implementation("org.mapstruct:mapstruct:$mapstructVersion")
+
     compileOnly("org.projectlombok:lombok")
+
     annotationProcessor("org.projectlombok:lombok")
-    annotationProcessor("org.projectlombok:lombok-mapstruct-binding:$lombokMapstructBindingVersion")
-    annotationProcessor("org.mapstruct:mapstruct-processor:$mapstructVersion")
+    annotationProcessor(
+        "org.projectlombok:lombok-mapstruct-binding:$lombokMapstructBindingVersion"
+    )
+    annotationProcessor(
+        "org.mapstruct:mapstruct-processor:$mapstructVersion"
+    )
 
-    // Automatic Podman/Docker Compose management for local bootRun
-    developmentOnly("org.springframework.boot:spring-boot-docker-compose")
-
+    // PostgreSQL
     runtimeOnly("org.postgresql:postgresql")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
 
-    // Needed for jOOQ codegen JDBC connection
+    // jOOQ code generation
     jooqCodegen("org.postgresql:postgresql")
 
+    // Development tools
+    developmentOnly("org.springframework.boot:spring-boot-docker-compose")
     developmentOnly("org.springframework.boot:spring-boot-devtools")
 
-    // tests
+    // Tests
     testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-jooq-test")
     testImplementation("org.springframework.boot:spring-boot-starter-restclient-test")
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // lombok tests
     testCompileOnly("org.projectlombok:lombok")
     testAnnotationProcessor("org.projectlombok:lombok")
 }
 
 dependencyManagement {
     imports {
-        mavenBom("org.springframework.ai:spring-ai-bom:${property("springAiVersion")}")
+        mavenBom(
+            "org.springframework.ai:spring-ai-bom:${property("springAiVersion")}"
+        )
     }
 }
+
+// --------------------------------------------------
+// Database configuration
+// --------------------------------------------------
 
 val dbUrl = "jdbc:postgresql://localhost:5432/gar_local_ai_db"
 val dbUser = "gar_local_ai_user"
@@ -110,12 +129,14 @@ jooq {
             user = dbUser
             password = dbPassword
         }
+
         generator {
             database {
                 name = "org.jooq.meta.postgres.PostgresDatabase"
                 inputSchema = "public"
                 excludes = "flyway_schema_history"
             }
+
             target {
                 packageName = "com.garsolutions.jooq.generated"
                 directory = "build/generated-src/jooq/main"
@@ -124,15 +145,48 @@ jooq {
     }
 }
 
-// Ensure migrations run before jOOQ generates classes
+// --------------------------------------------------
+// Flyway -> jOOQ -> Java compilation
+// --------------------------------------------------
+
 tasks.named("jooqCodegen") {
     dependsOn(tasks.named("flywayMigrate"))
-    inputs.files(fileTree("src/main/resources/db/migration"))
+
+    inputs.files(
+        fileTree("src/main/resources/db/migration")
+    )
 }
 
 tasks.named("compileJava") {
     dependsOn(tasks.named("jooqCodegen"))
 }
+
+// --------------------------------------------------
+// Local environment preparation
+// --------------------------------------------------
+
+val prepareLocalEnvironment = tasks.register<Exec>(
+    "prepareLocalEnvironment"
+) {
+    group = "application"
+    description = "Starts Podman PostgreSQL and Ollama."
+
+    workingDir = projectDir
+
+    commandLine(
+        "bash",
+        "scripts/pre_start.sh"
+    )
+}
+
+// Run preparation before Flyway when executing bootRun
+tasks.named("flywayMigrate") {
+    dependsOn(prepareLocalEnvironment)
+}
+
+// --------------------------------------------------
+// Tests
+// --------------------------------------------------
 
 tasks.withType<Test> {
     useJUnitPlatform()

@@ -1,19 +1,22 @@
 services:
   postgres:
     image: pgvector/pgvector:pg17
-    container_name: gar-postgres
     labels:
       org.springframework.boot.service-connection: postgres
+
     environment:
       POSTGRES_DB: gar_local_ai_db
       POSTGRES_USER: gar_local_ai_user
       POSTGRES_PASSWORD: gar_local_ai_password
+
     ports:
       - "5432:5432"
+
     volumes:
       - pgdata:/var/lib/postgresql/data
+
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U gar_local_ai_user -d gar_local_ai_db" ]
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
       interval: 5s
       timeout: 5s
       retries: 10

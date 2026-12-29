@@ -1,11 +1,10 @@
 spring:
-  docker:
-    compose:
-      enabled: true
-      # Starts Postgres on bootRun if not running, and stop it after shutdown
-      lifecycle-management: start-and-stop
-      stop:
-        command: stop
+  datasource:
+    url: jdbc:postgresql://localhost:5432/gar_local_ai_db
+    username: gar_local_ai_user
+    password: gar_local_ai_password
+    driver-class-name: org.postgresql.Driver
+
   ai:
     session:
       repository:
