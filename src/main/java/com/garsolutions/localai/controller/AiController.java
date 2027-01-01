@@ -19,7 +19,7 @@ import java.util.List;
 import static com.garsolutions.localai.utils.GarConstants.CONVERSATION_ID_HEADER;
 
 @RestController
-@RequestMapping("local/ai")
+@RequestMapping("ai/local")
 @Slf4j
 public class AiController {
 
